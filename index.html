@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ziper 기술 문서</title>
+<meta name="description" content="계약서를 검색해(RAG) 비용 예측, 메일 답장까지 보내는 B2B 멀티 에이전트 Ziper의 API 명세와 데이터베이스 설계 문서">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤐</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFFFFF; --panel: #F6F7F9; --line: #E1E4E9; --text: #1F2430; --muted: #5B6573;
+  --faint: #8A93A2; --accent: #2F5D8A; --api: #C26A2E; --db: #2F5D8A; --erd: #3C7A5E;
+  --card-hover: #EEF2F7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15181E; --panel: #1C2029; --line: #2C323D; --text: #E6E9EF; --muted: #A3ABB8;
+    --faint: #7D8594; --accent: #8DB6E0; --api: #E09A63; --db: #6C9BCB; --erd: #6DB592;
+    --card-hover: #232833;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15181E; --panel: #1C2029; --line: #2C323D; --text: #E6E9EF; --muted: #A3ABB8;
+  --faint: #7D8594; --accent: #8DB6E0; --api: #E09A63; --db: #6C9BCB; --erd: #6DB592;
+  --card-hover: #232833;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; line-height: 1.6; }
+a { color: inherit; text-decoration: none; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 72px 24px 80px; }
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: .02em; margin: 0 0 10px; }
+h1 { font-size: 36px; line-height: 1.25; margin: 0 0 14px; letter-spacing: -0.02em; }
+.lead { font-size: 17px; color: var(--muted); margin: 0; max-width: 680px; }
+.stack { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+.stack li { font-size: 13px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--panel); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 48px 0 0; }
+.card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); transition: background .15s, border-color .15s; }
+.card:hover { background: var(--card-hover); border-color: var(--c); }
+.card .bar { height: 5px; background: var(--c); }
+.card .body { padding: 20px 20px 16px; flex: 1; }
+.card .kind { font-size: 12px; font-weight: 600; color: var(--c); margin: 0 0 4px; }
+.card h2 { font-size: 19px; margin: 0 0 10px; }
+.card .num { font-family: "JetBrains Mono", Menlo, monospace; font-size: 13px; color: var(--text); margin: 0 0 10px; }
+.card p { font-size: 14px; color: var(--muted); margin: 0; }
+.card .foot { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 12px 20px; border-top: 1px solid var(--line); font-size: 13px; }
+.card .foot a { color: var(--accent); font-weight: 600; }
+.card .foot a:hover { text-decoration: underline; }
+footer { margin: 56px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); }
+@media (max-width: 820px) { .cards { grid-template-columns: 1fr; } h1 { font-size: 28px; } .wrap { padding: 48px 16px 64px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">Ziper 기술 문서</p>
+  <h1>계약서를 검색해(RAG) 비용 예측,<br>메일 답장까지 보내는 B2B 멀티 에이전트</h1>
+  <p class="lead">SI 업체나 프리랜서 대신 계약서를 빠르게 검토해, 고객사의 추가 요청을 어떻게 협의할지 결정하도록 돕습니다. 어디까지 맡을지는 PM이 결정합니다. 서비스 4개로 나뉜 백엔드(MSA)와 AI 에이전트 서버의 API, 그 뒤의 데이터베이스 설계를 정리했습니다.</p>
+  <ul class="stack">
+    <li>Spring Boot 3.5</li><li>Java 25</li><li>PostgreSQL 16</li><li>Flyway</li><li>FastAPI</li><li>AWS Bedrock</li><li>pgvector</li><li>Docling</li><li>AWS SQS</li><li>S3</li>
+  </ul>
+
+  <section class="cards">
+    <article class="card" style="--c: var(--api)">
+      <div class="bar"></div>
+      <a class="body" href="api/">
+        <p class="kind">API</p>
+        <h2>API 명세</h2>
+        <p class="num">API 389개 (백엔드 364, AI 서버 25)</p>
+        <p>요청과 응답 형식, 인증 방식, 공통 오류 형식을 담았습니다. 백엔드는 계정, 프로젝트, 변경 처리, 청구 서비스별로 묶고, 화면이 부르는 API와 서비스 사이, AI 서버가 부르는 내부 API를 나눠 정리했습니다.</p>
+      </a>
+      <div class="foot"><a href="api/">백엔드 명세 →</a><a href="api/ai/">AI 서버 명세 →</a></div>
+    </article>
+
+    <article class="card" style="--c: var(--db)">
+      <div class="bar"></div>
+      <a class="body" href="db/">
+        <p class="kind">Database</p>
+        <h2>테이블 명세서</h2>
+        <p class="num">테이블 87개, 컬럼 811개</p>
+        <p>컬럼마다 타입, NULL 여부, 기본값, 키를 적고 테이블마다 참조 관계, CHECK 제약, 인덱스를 정리했습니다.</p>
+      </a>
+      <div class="foot"><a href="db/">명세서 보기 →</a></div>
+    </article>
+
+    <article class="card" style="--c: var(--erd)">
+      <div class="bar"></div>
+      <a class="body" href="db/erd.svg">
+        <p class="kind">Diagram</p>
+        <h2>ERD</h2>
+        <p class="num">11개 영역</p>
+        <p>서비스 4개의 DB 스키마와 AI 벡터 DB를 계정, 프로젝트와 문서, 단가표, 변경 요청, 범위 판단, AI 실행, 산정, 협의, 연동, 청구 영역으로 나눠 테이블 사이의 관계를 그렸습니다.</p>
+      </a>
+      <div class="foot"><a href="db/erd.svg">관계도 보기 →</a></div>
+    </article>
+  </section>
+
+  <footer>팀 프로젝트 Ziper(Weave)의 문서입니다. 백엔드(MSA)와 AI 서버 코드에서 직접 뽑았습니다. 2026년 12월 기준</footer>
+</main>
+</body>
+</html>
